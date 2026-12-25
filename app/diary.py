@@ -13,7 +13,7 @@ from app.compensation import get_active_compensation
 from app.db import get_connection
 from app.food_icons import DEFAULT, icon_for
 from app.food_matching import find_matching_food
-from app.profile import MACROS, get_user_profile, target_for
+from app.profile import MACROS, get_user_profile, outdated_measurement, target_for
 
 # meal: usual hour, and until when it is the next one to eat
 SCHEDULE = {
@@ -376,6 +376,7 @@ def get_today_view(now: datetime | None = None, open_meal: str = "", just_logged
         for key, label in (("protein_g", "Proteína"), ("carbs_g", "Hidratos"), ("fat_g", "Grasa"))
     ]
     compensation = get_active_compensation(today)
+    old = outdated_measurement(today) if target else None
     return {
         "date_long": date_long(today),
         "has_profile": get_user_profile() is not None,
@@ -386,6 +387,7 @@ def get_today_view(now: datetime | None = None, open_meal: str = "", just_logged
         "next": _next_meal(slots, now.hour),
         "all_logged": all(slot["items"] for slot in slots if slot["dish"]) and bool(eaten["items"]),
         "macros": macros,
+        "measured_long": f"{old.day} de {MONTHS[old.month - 1]}" if old else None,
         "unmatched": [i["food"] for i in eaten["items"] if i.get("unmatched")],
         "compensation": round(-compensation["kcal_delta"] / compensation["days_total"])
         if compensation

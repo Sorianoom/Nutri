@@ -1,55 +1,68 @@
-from datetime import date
+from datetime import date, timedelta
 
 import pytest
 
 from app.macros import compute_real_tdee, mifflin_st_jeor, split_macros
 
-
-def test_compute_real_tdee_with_single_segment():
-    # Peso constante (80kg), pero el % de grasa baja de 20% a 18.75%:
-    # masa grasa 16kg -> 15kg, exactamente 1kg perdido en 10 dias comiendo
-    # 2000 kcal/dia de media.
-    # 1kg * 9300 kcal/kg = 9300 kcal de deficit acumulado -> 930 kcal/dia.
-    # TDEE = 2000 (comido) + 930 (deficit cubierto por la grasa perdida) = 2930.
-    body_metrics = [
-        {"measured_on": date(2026, 1, 1), "weight_kg": 80.0, "body_fat_pct": 20.0},
-        {"measured_on": date(2026, 1, 11), "weight_kg": 80.0, "body_fat_pct": 18.75},
-    ]
-    diet_daily_kcal = [
-        {"valid_from": date(2026, 1, 1), "valid_to": None, "daily_kcal": 2000.0},
-    ]
-    tdee = compute_real_tdee(body_metrics, diet_daily_kcal)
-    assert tdee == pytest.approx(2930.0, abs=1.0)
+START = date(2026, 1, 1)
 
 
-def test_compute_real_tdee_averages_multiple_segments():
-    body_metrics = [
-        {"measured_on": date(2026, 1, 1), "weight_kg": 80.0, "body_fat_pct": 20.0},
-        {"measured_on": date(2026, 1, 11), "weight_kg": 80.0, "body_fat_pct": 18.75},
-        {"measured_on": date(2026, 1, 21), "weight_kg": 80.0, "body_fat_pct": 18.75},
-    ]
-    diet_daily_kcal = [
-        {"valid_from": date(2026, 1, 1), "valid_to": None, "daily_kcal": 2000.0},
-        {"valid_from": date(2026, 1, 12), "valid_to": None, "daily_kcal": 2930.0},
-    ]
-    tdee = compute_real_tdee(body_metrics, diet_daily_kcal)
-    # Primer tramo: ~2930 (deficit). Segundo tramo: 2930 (mantenimiento, sin cambio de grasa).
-    assert tdee == pytest.approx(2930.0, abs=1.0)
+def _day(n: int) -> date:
+    return START + timedelta(days=n)
 
 
-def test_compute_real_tdee_returns_none_with_fewer_than_two_measurements():
-    assert (
-        compute_real_tdee([{"measured_on": date(2026, 1, 1), "weight_kg": 80.0, "body_fat_pct": 20.0}], [])
-        is None
-    )
+def _metric(n: int, fat_kg: float) -> dict:
+    """80 kg with that much fat, n days after the start."""
+    return {"measured_on": _day(n), "weight_kg": 80.0, "body_fat_pct": fat_kg / 0.8}
 
 
-def test_compute_real_tdee_skips_segments_without_diet_data():
-    body_metrics = [
-        {"measured_on": date(2026, 1, 1), "weight_kg": 80.0, "body_fat_pct": 20.0},
-        {"measured_on": date(2026, 1, 11), "weight_kg": 79.0, "body_fat_pct": 18.86},
-    ]
-    assert compute_real_tdee(body_metrics, []) is None
+def _plan(n: int, kcal: float) -> dict:
+    return {"valid_from": _day(n), "valid_to": None, "daily_kcal": kcal}
+
+
+def test_real_tdee_is_what_was_eaten_plus_the_fat_that_went():
+    # 1 kg of fat in 30 days = 9300 kcal = 310 a day on top of the 2000 eaten
+    tdee = compute_real_tdee([_metric(0, 16), _metric(30, 15)], [_plan(0, 2000)], {}, _day(30))
+    assert tdee == pytest.approx(2310)
+
+
+def test_one_odd_fat_reading_in_the_middle_does_not_move_it():
+    plans = [_plan(0, 2000), _plan(14, 2000)]
+    odd = [_metric(0, 16), _metric(14, 11), _metric(28, 15)]
+    assert compute_real_tdee(odd, plans, {}, _day(28)) == pytest.approx(2000 + 9300 / 28)
+
+
+def test_stretches_weigh_by_their_days():
+    metrics = [_metric(0, 16), _metric(30, 16), _metric(40, 16)]
+    tdee = compute_real_tdee(metrics, [_plan(0, 2000), _plan(30, 2800)], {}, _day(40))
+    assert tdee == pytest.approx((2000 * 30 + 2800 * 10) / 40)
+
+
+@pytest.mark.parametrize(
+    "metrics, today",
+    [
+        ([], 0),
+        ([_metric(0, 16)], 0),
+        ([_metric(0, 16), _metric(14, 15)], 14),  # too short
+        ([_metric(0, 16), _metric(30, 15)], 66),  # too old
+        ([_metric(0, 16), _metric(190, 15)], 190),  # six months without measuring
+    ],
+)
+def test_no_real_tdee_without_recent_and_close_measurements(metrics, today):
+    assert compute_real_tdee(metrics, [_plan(0, 2000)], {}, _day(today)) is None
+
+
+def test_a_gap_leaves_out_what_came_before_it():
+    metrics = [_metric(0, 30), _metric(100, 16), _metric(130, 15)]
+    plans = [_plan(0, 2000), _plan(100, 2000)]
+    assert compute_real_tdee(metrics, plans, {}, _day(130)) == pytest.approx(2310)
+
+
+def test_closed_days_count_more_than_the_plan_only_when_they_cover_most_of_it():
+    metrics, plans = [_metric(0, 16), _metric(30, 16)], [_plan(0, 2000)]
+    assert compute_real_tdee(metrics, plans, {_day(n): 2500.0 for n in range(20)}, _day(30)) == 2500
+    assert compute_real_tdee(metrics, plans, {_day(n): 2500.0 for n in range(19)}, _day(30)) == 2000
+    assert compute_real_tdee(metrics, [], {}, _day(30)) is None
 
 
 def test_mifflin_st_jeor_male():

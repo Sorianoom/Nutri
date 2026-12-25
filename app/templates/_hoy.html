@@ -55,6 +55,7 @@
       </div>
     </section>
     {% if compensation %}<p class="mute">Tu objetivo de hoy lleva {{ "+" if compensation > 0 else "−" }}{{ compensation | abs | whole }} kcal para compensar los últimos días.</p>{% endif %}
+    {% if measured_long %}<p class="mute">Tu última medida es del {{ measured_long }}: el objetivo es orientativo. <a href="/progreso">Añadir medida</a></p>{% endif %}
     {% if unmatched %}<p class="mute">Sin datos en el catálogo, no suman: {{ unmatched | join(", ") }}.</p>{% endif %}
   </div>
 

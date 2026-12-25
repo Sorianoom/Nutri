@@ -1,3 +1,5 @@
+from datetime import date
+
 ACTIVITY_MULTIPLIERS = {
     "sedentario": 1.2,
     "ligero": 1.375,
@@ -17,33 +19,44 @@ PROTEIN_KCAL_PER_G = 4
 CARBS_KCAL_PER_G = 4
 FAT_PCT_OF_KCAL = 0.25
 
+# When the real energy balance can be trusted (see compute_real_tdee)
+MAX_GAP_DAYS = 35
+WINDOW_DAYS = 84
+MIN_SPAN_DAYS = 28
+MIN_CLOSED_SHARE = 2 / 3
 
-def compute_real_tdee(body_metrics: list[dict], diet_daily_kcal: list[dict]) -> float | None:
-    if len(body_metrics) < 2:
+
+def compute_real_tdee(
+    body_metrics: list[dict], plans: list[dict], closed_days: dict[date, float], today: date
+) -> float | None:
+    """Energy balance of the latest run of measurements: what was eaten plus the fat that went.
+
+    None unless the run is recent, without long gaps and long enough: one odd body fat reading moves
+    a two-week stretch by thousands of kcal, and old measurements say nothing about today. Intake is
+    the closed days when they cover most of a stretch; otherwise, the plan that started in it.
+    """
+    run = [m for m in body_metrics if m["measured_on"] <= today]
+    if not run or (today - run[-1]["measured_on"]).days > MAX_GAP_DAYS:
         return None
 
-    segment_tdees = []
-    for m1, m2 in zip(body_metrics, body_metrics[1:], strict=False):
-        days = (m2["measured_on"] - m1["measured_on"]).days
+    energy, days_covered = 0.0, 0
+    for m1, m2 in zip(run[-2::-1], run[:0:-1], strict=True):  # newest stretch first
+        start, end = m1["measured_on"], m2["measured_on"]
+        days = (end - start).days
+        if days > MAX_GAP_DAYS or (run[-1]["measured_on"] - start).days > WINDOW_DAYS:
+            break
         if days <= 0:
             continue
-
-        versions_in_range = [
-            v for v in diet_daily_kcal if m1["measured_on"] <= v["valid_from"] < m2["measured_on"]
-        ]
-        if not versions_in_range:
+        eaten = [kcal for day, kcal in closed_days.items() if start <= day < end]
+        if len(eaten) < days * MIN_CLOSED_SHARE:
+            eaten = [p["daily_kcal"] for p in plans if start <= p["valid_from"] < end]
+        if not eaten:
             continue
-        avg_daily_kcal = sum(v["daily_kcal"] for v in versions_in_range) / len(versions_in_range)
-
-        fat_mass_1 = m1["weight_kg"] * m1["body_fat_pct"] / 100
-        fat_mass_2 = m2["weight_kg"] * m2["body_fat_pct"] / 100
-        fat_energy_change = (fat_mass_1 - fat_mass_2) * FAT_MASS_KCAL_PER_KG
-
-        segment_tdees.append(avg_daily_kcal + fat_energy_change / days)
-
-    if not segment_tdees:
-        return None
-    return sum(segment_tdees) / len(segment_tdees)
+        fat_1 = m1["weight_kg"] * m1["body_fat_pct"] / 100
+        fat_2 = m2["weight_kg"] * m2["body_fat_pct"] / 100
+        energy += sum(eaten) / len(eaten) * days + (fat_1 - fat_2) * FAT_MASS_KCAL_PER_KG
+        days_covered += days
+    return energy / days_covered if days_covered >= MIN_SPAN_DAYS else None
 
 
 def mifflin_st_jeor(age: int, sex: str, height_cm: float, weight_kg: float, activity_level: str) -> float:

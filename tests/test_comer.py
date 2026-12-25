@@ -136,3 +136,11 @@ def test_dislike_button_next_to_an_ingredient():
         in client.post("/comer/no-me-gusta", data={"name": "Judías verdes"}).text
     )
     assert [p["name"] for p in preferences.all_prefs()["dislike"]] == ["judías verdes"]
+
+
+def test_having_trained_goes_to_claude_but_not_to_the_saved_wish(generated, monkeypatch):
+    monkeypatch.setattr(comer.training, "trained_today", lambda: True)
+    state = _state(comer.propose(date.today(), "algo con arroz"))
+    assert generated[0]["wish"] == "algo con arroz. Hoy ya ha entrenado" and state["wish"] == "algo con arroz"
+    comer.propose(date.today() + timedelta(days=1), "")
+    assert generated[1]["wish"] == ""

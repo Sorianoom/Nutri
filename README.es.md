@@ -46,7 +46,7 @@ El plan se convierte en una lista con productos exactos del supermercado: cuánt
 ## Qué hace
 
 - **Hoy:** una frase dice cuánto te queda y qué toca ahora. «Lo he comido» apunta el plato previsto tal cual, y en el día por horas se corrigen los gramos de cada comida.
-- **Macros objetivo:** un TDEE determinista a partir de los cambios reales de peso y lo comido (Mifflin-St Jeor mientras no haya datos suficientes).
+- **Macros objetivo:** un TDEE determinista a partir de los cambios reales de peso y lo comido en las últimas semanas (Mifflin-St Jeor si no hay medidas recientes y seguidas, con un aviso para pesarse).
 - **Propuestas de platos:** Claude completa lo que falta de hoy, o el día de mañana entero. Cada comida es un plato de 2 a 6 ingredientes del catálogo con su receta rápida y completa, y cualquier plato se puede cambiar. Si tras 5 intentos el día no queda dentro del ±5 %, la app dice qué macros se desvían.
 - **Compensación multi-día:** al cerrar un día por encima o por debajo del objetivo, la diferencia se reparte en los 3 días siguientes.
 - **Racha:** días seguidos cerrados dentro del ±5 % del objetivo de cada día, con los últimos 7 a la vista. Si se te olvida cerrar uno, puedes hacerlo al día siguiente.

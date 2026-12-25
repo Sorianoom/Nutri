@@ -1,6 +1,6 @@
 """The user's data and the macro target that comes out of it (formula plus pending compensation)."""
 
-from datetime import date
+from datetime import date, timedelta
 
 from app import closures
 from app.compensation import apply_pending_compensation
@@ -8,6 +8,7 @@ from app.db import get_connection
 from app.macros import compute_real_tdee, mifflin_st_jeor, split_macros
 
 MACROS = ("kcal", "protein_g", "carbs_g", "fat_g")
+FRESH_DAYS = 30  # with an older measurement the target is only a rough guide
 GOALS = {"deficit": "Perder", "maintenance": "Mantener", "surplus": "Ganar"}
 ACTIVITY_LEVELS = {
     "sedentario": "Sedentaria",
@@ -74,7 +75,8 @@ def save_body_metric(measured_on: date, weight_kg: float, body_fat_pct: float) -
         )
 
 
-def _daily_kcal_of_diets() -> list[dict]:
+def _daily_kcal_of_plans() -> list[dict]:
+    """The nutritionist's plans. Eaten days are versions of a single day and do not count here."""
     with get_connection() as conn, conn.cursor() as cur:
         cur.execute(
             """
@@ -86,6 +88,7 @@ def _daily_kcal_of_diets() -> list[dict]:
                 FROM diet_versions dv
                 LEFT JOIN diet_meals dm ON dm.diet_version_id = dv.id
                 LEFT JOIN foods f ON f.id = dm.matched_food_id
+                WHERE dv.valid_to IS DISTINCT FROM dv.valid_from
                 GROUP BY dv.id, dv.valid_from, dv.valid_to
                 ORDER BY dv.valid_from
                 """
@@ -94,13 +97,31 @@ def _daily_kcal_of_diets() -> list[dict]:
     return [{"valid_from": row[0], "valid_to": row[1], "daily_kcal": float(row[2] or 0)} for row in rows]
 
 
-def base_target(profile: dict) -> dict | None:
-    """Macros from the real energy balance, or from Mifflin-St Jeor while there is not enough data."""
-    metrics = [m for m in get_body_metrics() if m["weight_kg"] is not None and m["body_fat_pct"] is not None]
+def _closed_kcal() -> dict[date, float]:
+    with get_connection() as conn, conn.cursor() as cur:
+        cur.execute("SELECT day, (totals->>'kcal')::float FROM closed_days")
+        return dict(cur.fetchall())
+
+
+def _full_metrics() -> list[dict]:
+    return [m for m in get_body_metrics() if m["weight_kg"] is not None and m["body_fat_pct"] is not None]
+
+
+def outdated_measurement(today: date) -> date | None:
+    """The day of the last measurement when it is too old to trust the target; None if it is fine."""
+    metrics = _full_metrics()
+    last = metrics[-1]["measured_on"] if metrics else today
+    return last if today - last > timedelta(days=FRESH_DAYS) else None
+
+
+def base_target(profile: dict, today: date | None = None) -> dict | None:
+    """Macros from the real energy balance, or from Mifflin-St Jeor while there is not enough recent data."""
+    metrics = _full_metrics()
     if not metrics:
         return None
     weight = metrics[-1]["weight_kg"]
-    tdee, method = compute_real_tdee(metrics, _daily_kcal_of_diets()), "real"
+    today = today or date.today()
+    tdee, method = compute_real_tdee(metrics, _daily_kcal_of_plans(), _closed_kcal(), today), "real"
     if tdee is None:
         method = "mifflin"
         tdee = mifflin_st_jeor(

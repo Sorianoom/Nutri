@@ -23,7 +23,8 @@ def profile_and_metric() -> None:
         )
         cur.execute(
             "INSERT INTO body_metrics (source_pdf_filename, measured_on, weight_kg, body_fat_pct) "
-            "VALUES ('manual', CURRENT_DATE, 86, 10)"
+            "VALUES ('manual', %s, 86, 10)",
+            (date.today(),),  # not CURRENT_DATE: just after midnight Postgres (UTC) is still on yesterday
         )
 
 

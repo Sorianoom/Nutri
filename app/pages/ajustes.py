@@ -8,14 +8,27 @@ from fastapi.responses import HTMLResponse
 
 from app import preferences
 from app.compensation import get_active_compensation
-from app.profile import ACTIVITY_LEVELS, GOALS, SEXES, get_user_profile, save_user_profile, target_for
+from app.profile import (
+    ACTIVITY_LEVELS,
+    GOALS,
+    SEXES,
+    get_user_profile,
+    outdated_measurement,
+    save_user_profile,
+    target_for,
+)
 from app.web import page, render
 
 router = APIRouter()
 
 
 def _targets() -> dict:
-    return {"target": target_for(date.today()), "compensation": get_active_compensation()}
+    today = date.today()
+    return {
+        "target": target_for(today),
+        "compensation": get_active_compensation(),
+        "outdated": outdated_measurement(today),
+    }
 
 
 @router.get("/ajustes")

@@ -11,7 +11,7 @@ from typing import Any
 
 from claude_agent_sdk import McpSdkServerConfig, create_sdk_mcp_server, tool
 
-from app import diary, profile
+from app import diary, profile, training
 from app.compensation import get_active_compensation
 from app.db import get_connection
 
@@ -33,9 +33,10 @@ def profile_and_target() -> dict:
     target = profile.target_for(date.today())
     if target is None:
         return result | {"target_today": None, "note": "No hay medidas corporales: no se puede calcular."}
-    return result | {
-        "target_today": {key: target[key] for key in MACROS} | {"method": target["method_label"]}
-    }
+    result["target_today"] = {key: target[key] for key in MACROS} | {"method": target["method_label"]}
+    if old := profile.outdated_measurement(date.today()):
+        result["note"] = f"Última medida: {old.isoformat()}. El objetivo es orientativo hasta que se pese."
+    return result
 
 
 def today() -> dict:
@@ -45,6 +46,9 @@ def today() -> dict:
     if target:
         result["target"] = {key: target[key] for key in MACROS}
         result["remaining"] = {key: round(target[key] - result["totals"][key], 1) for key in MACROS}
+    trained = training.trained_today()
+    if trained is not None:
+        result["entreno_hoy"] = "sí" if trained else "todavía no consta"
     return result
 
 
@@ -254,7 +258,7 @@ def build_server(session_id: int) -> McpSdkServerConfig:
     async def _profile(_: dict) -> dict:
         return _text(profile_and_target())
 
-    @tool("hoy", "Lo comido hoy por comidas, totales, objetivo y lo que queda.", {})
+    @tool("hoy", "Lo comido hoy por comidas, totales, objetivo, lo que queda y si ha entrenado.", {})
     async def _today(_: dict) -> dict:
         return _text(today())
 

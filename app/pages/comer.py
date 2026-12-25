@@ -7,7 +7,7 @@ from datetime import date, datetime, timedelta
 from fastapi import APIRouter, Form, HTTPException, Request
 from fastapi.responses import HTMLResponse, Response
 
-from app import closures, diary, jobs, preferences, recipes
+from app import closures, diary, jobs, preferences, recipes, training
 from app.diet_generator import MACRO_KEYS, _day_totals, _resolve_meal, generate_day, within_tolerance
 from app.profile import get_user_profile, target_for
 from app.web import number_es, page, render
@@ -105,10 +105,12 @@ def propose(day: date, text: str, progress=None) -> str:
                 f"No cabe: {craving['quantity_grams']:.0f} g de {craving['food_item']} son "
                 f"{number_es(size, 0)} kcal y quedan {number_es(left, 0)}. Prueba con menos."
             )
+    wish = "" if craving else text
+    trained = day == date.today() and training.trained_today()
     result = generate_day(
         {key: target[key] for key in MACRO_KEYS},
         profile["current_goal"],
-        "" if craving else text,
+        ". ".join(filter(None, (wish, "Hoy ya ha entrenado" if trained else ""))),
         tuple(meals),
         craving,
         eaten,
@@ -118,7 +120,7 @@ def propose(day: date, text: str, progress=None) -> str:
         {
             "day": day.isoformat(),
             "goal": profile["current_goal"],
-            "wish": "" if craving else text,
+            "wish": wish,
             "target": {key: target[key] for key in MACRO_KEYS},
             "eaten": eaten,
             "meals": result["meals"],

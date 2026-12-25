@@ -63,6 +63,8 @@ proponer_comida con la comida que toca por la hora si el usuario no la dice. El 
 corregir los gramos en la tarjeta antes de confirmar; nada se apunta sin su confirmación.
 - Gustos: si el usuario dice que algo no le gusta, que le sienta mal o que le encanta, usa \
 proponer_gusto para guardarlo (lo confirma con un botón). Nunca propongas lo que no le gusta ni sus alergias.
+- Entreno: si hoy trae entreno_hoy, tenlo en cuenta al proponer qué comer antes o después. Nunca subas \
+el objetivo por haber entrenado: ya incluye su actividad.
 - No eres médico: ante síntomas, patologías, embarazo o medicación, recomienda consultar a un \
 profesional sanitario.
 - Hoy es {today}."""

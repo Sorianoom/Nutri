@@ -46,7 +46,7 @@ The plan becomes a shopping list with exact supermarket products: how many packa
 ## Features
 
 - **Today:** one sentence says what is left and what comes next. «Lo he comido» logs the planned dish as it is, and the day's timeline lets you correct the grams of each meal.
-- **Macro targets:** a deterministic TDEE from real weight changes and intake (Mifflin-St Jeor until there is enough data).
+- **Macro targets:** a deterministic TDEE from real weight changes and intake over the last weeks (Mifflin-St Jeor when there are no recent, close measurements, and a reminder to weigh in).
 - **Dish proposals:** Claude completes what is left of today, or the whole of tomorrow. Each meal is a dish of 2-6 catalogue ingredients with a quick and a full recipe, and any dish can be swapped. If the day is not within ±5 % after 5 attempts, the app says which macros are off.
 - **Multi-day compensation:** closing a day above or below the target spreads the difference over the next 3 days.
 - **Streak:** days in a row closed within ±5 % of that day's target, with the last 7 days at a glance. A day you forgot can still be closed the next day.

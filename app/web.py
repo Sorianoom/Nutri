@@ -31,6 +31,7 @@ templates = Jinja2Templates(directory="app/templates")
 assets.install(templates)
 templates.env.filters["num"] = number_es
 templates.env.filters["whole"] = whole
+templates.env.filters["short"] = short_date
 templates.env.globals["food_icon"] = icon_for
 
 

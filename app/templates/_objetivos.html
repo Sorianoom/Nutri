@@ -5,6 +5,6 @@
     <div><span>{{ label }}</span><span class="mute">{{ target[key] | whole }} {{ unit }}</span></div>
     {% endfor %}
   </section>
-  <p class="mute">{% if compensation %}Incluye la compensación de los últimos días. {% endif %}{{ "Calculado con cómo ha cambiado tu cuerpo." if target.method_label == "real" else "Estimado con tus datos; se afina con más medidas." }}{% if saved %} <span role="status">Guardado.</span>{% endif %}</p>
+  <p class="mute">{% if compensation %}Incluye la compensación de los últimos días. {% endif %}{{ "Calculado con cómo ha cambiado tu cuerpo." if target.method_label == "real" else "Estimado con la fórmula estándar, tu peso y tu actividad." }}{% if outdated %} Tu última medida es del {{ outdated | short }}: <a href="/progreso">añade una</a> para que cuadre.{% endif %}{% if saved %} <span role="status">Guardado.</span>{% endif %}</p>
   {% else %}<p class="notice">{% if saved %}Guardado. {% endif %}Completa tus datos y añade <a href="/progreso">una medida</a> para calcular tu objetivo.</p>{% endif %}
 </div>
