@@ -157,6 +157,7 @@ def week_comment():
 
 
 @router.post("/progreso/medida")
-def add_measurement(weight_kg: str = Form(...), body_fat_pct: str = Form(...), measured_on: date = Form(...)):  # noqa: B008
-    save_body_metric(measured_on, _number(weight_kg, 30, 300), _number(body_fat_pct, 2, 70))
+def add_measurement(weight_kg: str = Form(...), body_fat_pct: str = Form(""), measured_on: date = Form(...)):  # noqa: B008
+    fat = _number(body_fat_pct, 2, 70) if body_fat_pct.strip() else None
+    save_body_metric(measured_on, _number(weight_kg, 30, 300), fat)
     return RedirectResponse("/progreso", status_code=303)

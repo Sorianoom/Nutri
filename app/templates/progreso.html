@@ -28,7 +28,7 @@
     <form method="post" action="/progreso/medida" class="stack tight">
       <div class="two">
         <label class="field">Peso (kg)<input name="weight_kg" inputmode="decimal" required autocomplete="off"></label>
-        <label class="field">Grasa (%)<input name="body_fat_pct" inputmode="decimal" required autocomplete="off"></label>
+        <label class="field">Grasa (%)<input name="body_fat_pct" inputmode="decimal" placeholder="Opcional" autocomplete="off"></label>
       </div>
       <label class="field">Fecha<input type="date" name="measured_on" value="{{ today }}" max="{{ today }}" required></label>
       <button class="btn fill">Guardar medida</button>

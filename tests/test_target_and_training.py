@@ -126,3 +126,13 @@ def test_nutri_knows_it_and_the_target_does_not_change(monkeypatch):
     assert after["entreno_hoy"] == "sí" and after["target"] == before["target"]
     _vbrain(monkeypatch, _habits(False))
     assert nutri_tools.today()["entreno_hoy"] == "todavía no consta"
+
+
+def test_a_weight_without_body_fat_is_enough_for_the_formula():
+    _only_old_measurements()
+    before = base_target(get_user_profile())
+    data = {"weight_kg": "93", "body_fat_pct": "", "measured_on": TODAY.isoformat()}
+    assert client.post("/progreso/medida", data=data, follow_redirects=False).status_code == 303
+    after = base_target(get_user_profile())
+    assert after["method_label"] == "mifflin" and after["protein_g"] == 205 and after["kcal"] > before["kcal"]
+    assert outdated_measurement(TODAY) is None and client.get("/progreso").status_code == 200

@@ -66,7 +66,7 @@ def get_body_metrics() -> list[dict]:
     ]
 
 
-def save_body_metric(measured_on: date, weight_kg: float, body_fat_pct: float) -> None:
+def save_body_metric(measured_on: date, weight_kg: float, body_fat_pct: float | None) -> None:
     with get_connection() as conn, conn.cursor() as cur:
         cur.execute(
             "INSERT INTO body_metrics (source_pdf_filename, measured_on, weight_kg, body_fat_pct) "
@@ -103,25 +103,27 @@ def _closed_kcal() -> dict[date, float]:
         return dict(cur.fetchall())
 
 
-def _full_metrics() -> list[dict]:
-    return [m for m in get_body_metrics() if m["weight_kg"] is not None and m["body_fat_pct"] is not None]
+def _weighed() -> list[dict]:
+    """Measurements with weight. Body fat may be missing: only the real energy balance needs it."""
+    return [m for m in get_body_metrics() if m["weight_kg"] is not None]
 
 
 def outdated_measurement(today: date) -> date | None:
     """The day of the last measurement when it is too old to trust the target; None if it is fine."""
-    metrics = _full_metrics()
+    metrics = _weighed()
     last = metrics[-1]["measured_on"] if metrics else today
     return last if today - last > timedelta(days=FRESH_DAYS) else None
 
 
 def base_target(profile: dict, today: date | None = None) -> dict | None:
     """Macros from the real energy balance, or from Mifflin-St Jeor while there is not enough recent data."""
-    metrics = _full_metrics()
+    metrics = _weighed()
     if not metrics:
         return None
     weight = metrics[-1]["weight_kg"]
     today = today or date.today()
-    tdee, method = compute_real_tdee(metrics, _daily_kcal_of_plans(), _closed_kcal(), today), "real"
+    full = [m for m in metrics if m["body_fat_pct"] is not None]
+    tdee, method = compute_real_tdee(full, _daily_kcal_of_plans(), _closed_kcal(), today), "real"
     if tdee is None:
         method = "mifflin"
         tdee = mifflin_st_jeor(
