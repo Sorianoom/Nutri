@@ -103,7 +103,7 @@ flowchart LR
 - **Custom tools with a human in the loop.** The chat only has read tools plus two that propose (a meal or a food preference). They do not save anything: they create a pending action that you confirm or dismiss in the UI.
 - **Cheap answers before the model.** Requests that can be settled by arithmetic (for example, a craving that cannot fit what is left today) never call Claude.
 - **Few screens.** Twelve pages became five plus settings: logging lives in the chat and in «Lo he comido», and cravings are part of proposing dishes.
-- **Tests never call Claude.** The Agent SDK is mocked in the 150 pytest tests, and CI (ruff, format check and pytest against a real Postgres) runs on every push.
+- **Tests never call Claude.** The Agent SDK is mocked in the 171 pytest tests, and CI (ruff, format check and pytest against a real Postgres) runs on every push.
 
 ## Run it locally
 
@@ -135,7 +135,7 @@ uv run ruff check . && uv run ruff format --check .
 
 ## Project status
 
-The core app, the chat, dishes with recipes, food preferences and the shopping list are done. Recipes in the chat and photo-to-macros work and are being tested with real meals. The plan with every milestone and its acceptance test is in [`PLAN.md`](PLAN.md).
+The core app, the chat with recipes and meal photos, dishes with recipes, food preferences, the shopping list and the weekly summary are done. The plan with every milestone and its acceptance test is in [`PLAN.md`](PLAN.md).
 
 ## License
 

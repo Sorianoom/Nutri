@@ -103,7 +103,7 @@ flowchart LR
 - **Herramientas propias con una persona en el bucle.** El chat solo tiene herramientas de lectura y dos que proponen (una comida o un gusto). No guardan nada: crean una acción pendiente que confirmas o descartas en la interfaz.
 - **Lo que se resuelve con cuentas no llega al modelo.** Por ejemplo, un antojo que no cabe en lo que queda del día se rechaza sin llamar a Claude.
 - **Pocas pantallas.** De doce páginas a cinco más los ajustes: apuntar vive en el chat y en «Lo he comido», y los antojos forman parte de proponer platos.
-- **Los tests nunca llaman a Claude.** El Agent SDK está simulado en los 150 tests de pytest, y la CI (ruff, comprobación de formato y pytest contra un Postgres real) se ejecuta en cada push.
+- **Los tests nunca llaman a Claude.** El Agent SDK está simulado en los 171 tests de pytest, y la CI (ruff, comprobación de formato y pytest contra un Postgres real) se ejecuta en cada push.
 
 ## Cómo arrancarlo
 
@@ -135,7 +135,7 @@ uv run ruff check . && uv run ruff format --check .
 
 ## Estado
 
-La app base, el chat, los platos con receta, los gustos y la lista de la compra están terminados. Las recetas en el chat y los macros a partir de una foto funcionan y se están probando con comidas reales. El plan con cada hito y su prueba de aceptación está en [`PLAN.md`](PLAN.md).
+La app base, el chat con recetas y fotos de comidas, los platos con receta, los gustos, la lista de la compra y el resumen semanal están terminados. El plan con cada hito y su prueba de aceptación está en [`PLAN.md`](PLAN.md).
 
 ## Licencia
 
