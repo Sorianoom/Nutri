@@ -4,7 +4,7 @@
   <img src="docs/img/banner.png" alt="Nutri: a nutrition app with Claude agents that ask before they write" width="100%">
 </p>
 
-[![CI](https://github.com/Sorianoom/agente-nutricional/actions/workflows/ci.yml/badge.svg)](https://github.com/Sorianoom/agente-nutricional/actions/workflows/ci.yml)
+[![CI](https://github.com/Sorianoom/Nutri/actions/workflows/ci.yml/badge.svg)](https://github.com/Sorianoom/Nutri/actions/workflows/ci.yml)
 ![Python](https://img.shields.io/badge/Python-3.13-3776AB?logo=python&logoColor=white)
 ![FastAPI](https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-4169E1?logo=postgresql&logoColor=white)
@@ -114,8 +114,8 @@ flowchart LR
 Requirements: [uv](https://docs.astral.sh/uv/), Docker, and Claude Code credentials for the AI features (everything else works without them).
 
 ```bash
-git clone https://github.com/Sorianoom/agente-nutricional.git
-cd agente-nutricional
+git clone https://github.com/Sorianoom/Nutri.git
+cd Nutri
 cp .env.example .env              # set CLAUDE_CREDENTIALS_PATH (see .env.example);
                                   # /dev/null works if you skip the AI features
 docker compose up -d postgres     # PostgreSQL 16 on localhost:5432
