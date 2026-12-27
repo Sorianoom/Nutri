@@ -1,5 +1,9 @@
 # 🍏 Nutri: app de nutrición personal con agentes de Claude
 
+<p align="center">
+  <img src="docs/img/banner.png" alt="Nutri: app de nutrición con agentes de Claude que preguntan antes de escribir" width="100%">
+</p>
+
 [![CI](https://github.com/Sorianoom/agente-nutricional/actions/workflows/ci.yml/badge.svg)](https://github.com/Sorianoom/agente-nutricional/actions/workflows/ci.yml)
 ![Python](https://img.shields.io/badge/Python-3.13-3776AB?logo=python&logoColor=white)
 ![FastAPI](https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white)
